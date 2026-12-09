@@ -1,6 +1,7 @@
 import type { MailboxObject } from "imapflow";
 import { simpleParser } from "mailparser";
-import { imapClient } from "./services/imap-flow.js";
+import { imapClient, user as supportAddress } from "./services/imap-flow.js";
+import { isSupportOnlyInCc } from "./services/recipients.js";
 import "./api.js";
 import { registerMail } from "./services/mail-register.js";
 import { parseEmailCategory } from "./services/category.js";
@@ -35,12 +36,11 @@ async function start() {
 
       await registerMail(message.envelope, String(message.id));
 
-      // // Não cria ticket para e-mails com Cc (múltiplos destinatários)
-      // const hasCc = !!message.envelope.cc && message.envelope.cc.length > 0;
-      // if (hasCc) {
-      //   console.log(`Ticket não criado (e-mail possui Cc): ${subject}`);
-      //   return;
-      // }
+      // Não cria ticket quando o suporte está apenas em Cc (não é destinatário principal)
+      if (isSupportOnlyInCc(message.envelope, supportAddress)) {
+        console.log(`Ticket não criado (suporte apenas em Cc): ${subject}`);
+        return;
+      }
 
       const category = parseEmailCategory(subject, body);
 
